@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Colportagem Sudeste: É Diferente.</title>
+<meta name="claude:search" content="RPG retrô em pixel art sobre colportagem. O jogador escolhe uma equipe, explora a Vila Esperança, conversa com oito moradores e tenta vender um livro. Visual de Game Boy Advance.">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#14213d;color:#fff;font:17px 'Pixelify Sans',monospace;touch-action:manipulation;user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 4px env(safe-area-inset-bottom)}
+#g{position:relative;width:min(100%,720px,105vh);aspect-ratio:3/2;container-type:size}
+canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+#ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;font-size:clamp(12px,2.6cqw,18px);pointer-events:none}
+.box{pointer-events:auto;background:#1d2b53;border:4px solid #fff;outline:3px solid #000;margin:6px;padding:8px;max-height:96%;overflow:auto}
+button,input{font:inherit;color:#fff;background:none;border:0;padding:3px 6px;text-align:left}
+button{display:block;width:100%;cursor:pointer}button.s{background:#e9b949;color:#14213d}
+input{border:3px solid #fff;width:100%}
+h1{font:clamp(13px,4.6cqw,32px)/1.5 'Press Start 2P',monospace;text-align:center;text-shadow:3px 3px #000;color:#ffd35c}
+h1 small{display:block;font-size:.6em;color:#fff}
+.title{margin:auto;width:min(90%,420px);text-align:center}.title button{text-align:center}
+.skins{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}.skins b,.skins div{grid-column:1/-1}.skins button{text-align:center}.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#pad{display:none;width:100%;max-width:520px;justify-content:space-between;align-items:center;padding:8px}
+#pad button{background:#3b4a7a;border:3px solid #000;text-align:center;width:52px;height:48px;touch-action:none}
+#d{display:grid;grid-template-columns:repeat(3,52px)}
+@media(pointer:coarse){#pad{display:flex}}
+html,body{overflow:hidden;overscroll-behavior:none}body{display:block;padding:0}
+#g{position:fixed;inset:0;width:auto;height:auto;aspect-ratio:auto}
+#ui{font-size:clamp(15px,4.2cqmin,20px);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.box{width:calc(100% - 18px);max-width:760px;align-self:center;margin:9px 0}.title{margin:auto;width:min(90%,420px)}
+button{min-height:34px}
+#pad{position:fixed;left:0;right:0;bottom:0;max-width:none;pointer-events:none;align-items:flex-end;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+#pad button{pointer-events:auto;opacity:.78;width:54px;height:52px}
+body:has(.box) #pad{display:none}
+</style></head><body>
+<div id="g"><canvas id="c" width="240" height="160"></canvas><div id="ui"></div></div>
+<div id="pad"><div id="d"><i></i><button data-k="ArrowUp">▲</button><i></i><button data-k="ArrowLeft">◀</button><i></i><button data-k="ArrowRight">▶</button><i></i><button data-k="ArrowDown">▼</button></div>
+<div style="display:flex;gap:8px"><button data-k="Escape">☰</button><button data-k="x">X</button><button data-k="z">A</button></div></div>
+<script>
+const $=s=>document.querySelector(s),C=$('#c').getContext('2d'),UI=$('#ui'),KEY='colportagem-sudeste';
+const TEAMS=[['PODIUM','#d4a017','🏆','Subir juntos.'],['DINAMUS','#e8590c','⚡','Energia que move.'],['POWER','#c92a2a','💪','Força para servir.'],['GUARDIÕES','#2f6f4f','🛡️','Cuidar de cada pessoa.'],['START','#2b8a3e','🚀','Todo começo importa.'],['TSUNAMI','#1971c2','🌊','Uma onda de esperança.'],['AVALANCHE','#4dabb7','🏔️','Passo a passo, sem parar.'],['REVOLUÇÃO','#862e9c','✊','Transformar pelo exemplo.'],['REDENTORES','#8d5524','🕊️','Levar esperança.'],['ON FIRE','#f03e3e','🔥','Chama que não apaga.']];
+// nome, ocupação, x, y, camisa, cabelo, confiança, saudação ideal, argumento ideal, anda, fala inicial, [dia, moradia, lazer], qual pergunta revela, objeção, [boa, média, ruim], lembrança
+const N=[
+['Dona Helena','aposentada',8,8,'#b5468f','#ddd',1,1,0,1,'Que mochila cheia! Venha, gosto de um dedo de prosa.',['Ótimo, fiz chá de erva-cidreira.','Quarenta anos aqui. Criei três filhos nesta rua.','Cozinhar! Ando cuidando da saúde e testando sucos.'],2,'Já tenho muitos livros em casa.',['Algum deles ensina receitas práticas para o seu dia a dia?','Este é um pouco diferente.','Então jogue os velhos fora e leve este.'],'a senhora e os seus sucos'],
+['Seu Antônio','marceneiro aposentado',21,8,'#6b705c','#999',-2,0,0,0,'Hum. Se veio empurrar coisa, pode seguir.',['Estava tranquilo até agora.','Muito tempo. Conheço quem chega só para vender e some.','Cuido da horta. Médico mandou melhorar a comida.'],2,'Não gosto de vendedores.',['Entendo. O senhor tem razão em ser cauteloso. Posso só mostrar, sem compromisso?','Sou diferente, pode confiar.','Todo mundo que ouve acaba comprando.'],'a horta'],
+['Carlos','entregador',13,11,'#1c7ed6','#321',0,2,3,1,'Opa, tô na correria. Fala rápido!',['Corrido! Mal almocei, vivo de lanche e sem energia.','Uns anos. Só durmo aqui.','Que hora vaga?'],0,'Não tenho tempo para ler.',['São receitas curtas: dá para consultar uma em dois minutos.','Arrume um tempinho, vale a pena.','Tempo todo mundo tem, é desculpa.'],'a correria do trabalho'],
+['Maria','mãe de duas crianças',7,16,'#f08c00','#642',0,1,1,0,'Oi! Só um instante, estou de olho nas crianças.',['Puxado. Os meninos não querem nem ver fruta.','Mudamos há dois anos.','Brincar com eles no jardim.'],0,'Preciso conversar com meu marido.',['Claro. Quer ver um capítulo para contar a ele?','Ele vai gostar, pode levar.','Decida a senhora, não precisa dele.'],'as crianças'],
+['Ricardo','dono da mercearia',22,16,'#2f9e44','#111',0,1,3,0,'Fala, amigo! Conversar é de graça, viu?',['Vendas fracas. Preciso me planejar melhor.','Nasci atrás deste balcão.','Fazer planos para o futuro da mercearia.'],2,'Está muito caro.',['Entendo. Posso mostrar um capítulo sobre planejamento para o senhor avaliar?','É um bom livro, vale o preço.','Caro é não cuidar de si.'],'os planos da mercearia'],
+['Joana','auxiliar da biblioteca',15,5,'#7048e8','#a52',1,2,4,1,'Um livro novo? Sobre o que é?',['Bom! Terminei um romance ontem.','Cinco anos.','Ler biografias. Queria conhecer a fundo a vida de Jesus.'],2,'Vou pensar e depois você volta.',['Ótimo. Que dúvida sobre o conteúdo posso esclarecer antes?','Tudo bem, mas pense logo.','Se pensar demais, vai perder.'],'as suas perguntas'],
+['Pedro','pintor',5,12,'#495057','#222',-3,0,4,0,'Já comprei coisa que nunca chegou. Não quero nada.',['Normal.','Faz tempo.','Caminhar. Desde que perdi meu irmão, penso muito em Deus.'],2,'Não tenho dinheiro agora.',['Sem problema, respeito. Obrigado pela conversa.','Posso voltar no dia do pagamento?','Dá um jeito, é importante.'],'a saudade do seu irmão'],
+['Fernanda','estudante',18,12,'#d6336c','#520',0,2,3,1,'Oi! Estou estudando para decidir minha carreira.',['Ansiosa com as provas e dormindo mal.','Desde criança.','Cursos sobre futuro. Queria ter mais disposição para estudar.'],2,'Não tenho dinheiro agora.',['Tudo bem. Posso anotar e voltar quando for melhor.','É só economizar um pouco.','Seu futuro não vale esse valor?'],'os seus estudos']];
+const SKINS=[['Lucas','#f1c27d','#321',0],['Ana','#f1c27d','#6b3a1a',1],['Davi','#a56b3f','#111',2],['Bia','#8d5524','#1a0f0a',3],['Sara','#ffd9b3','#d9a02b',1],['Caleb','#5c3a21','#0a0a0a',0]];
+// título, cor, ícone, preço base, descrição
+const BK=[['O Poder Medicinal dos Sucos e Shakes','#e8590c','🥤',40,'Receitas, ingredientes e hábitos alimentares. Não substitui orientação médica.'],['O Maravilhoso Poder das Plantas','#2b8a3e','🌿',60,'Apresenta plantas e seus usos tradicionais. Não substitui orientação médica.'],['Revolucione o Seu Futuro','#1971c2','🚀',35,'Hábitos, escolhas e planejamento para a vida pessoal e profissional.'],['Vida de Jesus','#862e9c','✝️',30,'A história de Jesus em linguagem acessível, com mensagem de fé e esperança.'],['O Desejado de Todas as Nações','#9c6b12','👑',70,'Obra de Ellen G. White que percorre em detalhes a vida e o ministério de Jesus.']];
+const WANT={'Dona Helena':0,'Seu Antônio':1,Carlos:0,Maria:0,Ricardo:2,Joana:4,Pedro:3,Fernanda:2};
+const cover=b=>`<span style="display:inline-block;width:26px;height:34px;background:${b[1]};border:2px solid #fff;border-left:6px solid #0008;text-align:center;line-height:30px;vertical-align:middle;margin-right:6px;box-shadow:3px 3px #0008">${b[2]}</span>`;
+const fix=s=>{s.skin=s.skin||0;s.prices=s.prices||BK.map(b=>b[3]);return s};
+function look(k,c){const o=document.createElement('canvas');o.width=16;o.height=21;K=o.getContext('2d');person(0,4,c,k[2],0,0,0,k[1],k[3]);K=C;return`<img src="${o.toDataURL()}" style="width:48px;image-rendering:pixelated;display:block;margin:auto">${k[0]}`}
+const INSTR=['Líder','',15,19,'#14213d','#111'];
+const NEED=['Saúde no dia a dia','Alimentação da família','Praticidade na correria','Planejar o futuro','Fé e esperança'];
+const ARG=['Traz orientações para cuidar melhor da saúde.','Pode ajudar a família toda a criar bons hábitos.','É prático: dá para ler um trecho em poucos minutos.','Ajuda a refletir e planejar os próximos passos.','Traz fé e esperança, inclusive para momentos difíceis.'];
+const ATT=['Comunicação','Empatia','Conhecimento','Persistência'];
+const MIS=[['Conheça cinco moradores',s=>Object.keys(s.m).length>=5],['Descubra interesses de três pessoas',s=>Object.values(s.m).filter(m=>m.int).length>=3],['Apresente seu primeiro livro',s=>s.pres],['Conquiste a confiança de alguém',s=>s.trust],['01 — Sua primeira venda',s=>s.sales.length>0]];
+let S,state='title',busy=true,t=0,held={},P={x:15,y:21,px:240,py:336,d:1};
+// mapa: 0 grama, 1 terra, 2 pedra, 3 árvore, 4 cerca, 5 flores, 6 banco, 7 casa
+const W=30,H=23,M=[...Array(H)].map((_,y)=>[...Array(W)].map((_,x)=>x<2||y<2||x>27||y>20?3:0));
+const rect=(x,y,w,h,v)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)M[j][i]=v};
+rect(14,7,3,16,1);rect(3,9,24,2,1);rect(3,17,24,1,1);rect(11,12,9,4,2);
+const B=[[3,3,5,4,'#d9534f','Casa'],[9,3,4,4,'#e9a23b','Casa'],[13,2,5,3,'#5b8def','Biblioteca'],[19,3,5,4,'#eee','Igreja'],[3,13,4,3,'#5aa469','Casa'],[21,13,5,3,'#a66dd4','Mercearia']];
+B.forEach(b=>rect(b[0],b[1],b[2],b[3],7));
+rect(8,19,5,1,4);rect(18,19,7,1,4);rect(8,13,2,3,5);rect(24,6,3,2,5);rect(11,12,1,1,6);rect(19,12,1,1,6);rect(11,15,1,1,6);[[25,11],[3,19],[26,19],[9,7],[18,7]].forEach(p=>M[p[1]][p[0]]=3);
+const npcs=[...N,INSTR].map(n=>({n,x:n[2],y:n[3],hx:n[2],d:0}));
+let K=C;const R=(x,y,w,h,c)=>{K.fillStyle=c;K.fillRect(x|0,y|0,w,h)};
+function person(x,y,shirt,hair,d,step,bag,skin='#f1c27d',st=0){R(x+3,y+13,11,2,'#0004');R(x+5,y+15,7,1,'#0002');
+R(x+5,y+11,2,step?2:3,'#2b3353');R(x+9,y+11,2,step?3:2,'#2b3353');R(x+5,y+(step?13:14),2,1,'#111');R(x+9,y+(step?14:13),2,1,'#111');
+R(x+3,y+6,10,5,'#1a1a2e');R(x+4,y+6,8,5,shirt);R(x+10,y+6,2,5,'#0004');R(x+3,y+7,1,3,skin);R(x+12,y+7,1,3,skin);R(x+4,y+10,8,1,'#0006');R(x+7,y+6,2,1,'#fff');
+R(x+3,y-1,10,6,'#1a1a2e');R(x+4,y-2,8,8,skin);R(x+11,y+1,1,5,'#0002');R(x+3,y-3,10,4,hair);R(x+5,y-3,4,1,'#fff4');
+if(d==1)R(x+4,y,8,4,hair);else{if(d!=2)R(x+9,y+2,1,2,'#000');if(d!=3)R(x+6,y+2,1,2,'#000')}
+if(st==1){R(x+3,y,2,8,hair);R(x+11,y,2,8,hair);if(d==1)R(x+4,y+3,8,5,hair)}
+if(st==2){R(x+3,y-4,10,3,shirt);R(x+(d==2?1:d==3?10:4),y-1,d>1?5:8,1,shirt)}
+if(st==3)[[2,-2],[4,-4],[7,-4],[10,-4],[12,-2],[2,1],[12,1]].forEach(p=>R(x+p[0],y+p[1],3,3,hair));
+if(bag){const bx=x+(d==3?2:d==2?11:5),bw=d<2?(d?6:0):3;R(bx,y+7,bw,5,'#7a4a21');R(bx,y+7,bw,2,'#a8692f')}}
+function tile(x,y,v,sx,sy){const h=(x*7+y*13)%11;R(sx,sy,16,16,v==1?'#d9b26f':v==2?'#b8b8a8':(x+y)%2?'#6cbf5a':'#69ba57');
+if(!v){if(h<4){R(sx+3+h,sy+5,1,3,'#4e9a46');R(sx+5+h,sy+4,1,4,'#8ed474');R(sx+10,sy+11,1,3,'#4e9a46')}if(h==7){R(sx+8,sy+8,2,2,'#fff');R(sx+9,sy+9,1,1,'#fb0')}}
+if(v==1){R(sx+h,sy+3,2,1,'#b98f50');R(sx+13-h,sy+11,2,2,'#b98f50');R(sx+h+1,sy+8,1,1,'#f0d49a');if(M[y-1]&&M[y-1][x]==0)R(sx,sy,16,2,'#4e9a4688')}
+if(v==2){R(sx,sy+7,16,1,'#8a8a7e');R(sx+7,sy,1,7,'#8a8a7e');R(sx+3,sy+8,1,8,'#8a8a7e');R(sx+1,sy+1,5,1,'#dcdccc')}
+if(v==3){R(sx+3,sy+12,14,4,'#0004');R(sx+6,sy+10,4,5,'#7a4a21');R(sx+8,sy+10,2,5,'#4d2e14');R(sx+1,sy+3,14,8,'#185c30');R(sx+3,sy,10,13,'#185c30');R(sx+3,sy+2,9,7,'#2f8a48');R(sx+4,sy+2,5,3,'#48a85c');R(sx+5,sy+2,2,1,'#8ed474');R(sx+10,sy+8,2,2,'#48a85c')}
+if(v==4){R(sx,sy+14,16,2,'#0003');R(sx,sy+6,16,2,'#eee');R(sx,sy+10,16,1,'#ccc');for(const i of[2,10]){R(sx+i,sy+3,3,11,'#eee');R(sx+i+2,sy+3,1,11,'#aaa')}}
+if(v==5){R(sx+1,sy+1,14,14,'#57a348');[[2,3,'#f55'],[9,6,'#ff5'],[5,11,'#fff'],[11,1,'#e7f']].forEach(f=>{R(sx+f[0]+1,sy+f[1]+2,1,3,'#2f6b2f');R(sx+f[0],sy+f[1],3,3,f[2]);R(sx+f[0]+1,sy+f[1]+1,1,1,'#a50')})}
+if(v==6){R(sx+2,sy+12,14,3,'#0004');R(sx+1,sy+3,14,3,'#a8692f');R(sx+1,sy+7,14,4,'#8d5524');R(sx+1,sy+7,14,1,'#c58a4a');R(sx+2,sy+11,2,3,'#432');R(sx+12,sy+11,2,3,'#432')}}
+let VW=240,VH=160;const view=$('#c');
+function fit(){const w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight,z=Math.max(w/480,h/368,Math.min(w,h)/176);const a=Math.min(480,Math.round(w/z)),b=Math.min(368,Math.round(h/z));if(a!=view.width||b!=view.height){view.width=VW=a;view.height=VH=b}}
+function draw(){t++;fit();const title=state!='play';let cx=Math.max(0,Math.min(W*16-VW,title?120:P.px+8-(VW>>1))),cy=Math.max(0,Math.min(H*16-VH,title?70:P.py+8-(VH>>1)));
+for(let y=cy>>4;y<=(cy+VH>>4)&&y<H;y++)for(let x=cx>>4;x<=(cx+VW>>4)&&x<W;x++){const v=M[y][x];tile(x,y,v==7?0:v,x*16-cx,y*16-cy)}
+B.forEach(([x,y,w,h,c,nm])=>{const X=x*16-cx,Y=y*16-cy,p=w*16,q=h*16;R(X+p-2,Y+10,8,q-6,'#0004');R(X+5,Y+q,p-4,5,'#0004');
+R(X+2,Y+14,p-4,q-14,'#f3e3c3');R(X+p-10,Y+14,8,q-14,'#0002');R(X+2,Y+q-4,p-4,4,'#9a8f80');
+R(X+p-18,Y-5,7,10,'#944');R(X+p-19,Y-6,9,2,'#633');R(X,Y,p,20,c);for(let j=4;j<20;j+=5){R(X,Y+j,p,1,'#0003');for(let i=(j%2?3:7);i<p;i+=9)R(X+i,Y+j-4,1,4,'#0002')}R(X,Y,p,2,'#fff6');R(X,Y+19,p,2,'#0007');R(X+2,Y+21,p-4,3,'#0003');
+const D=X+p/2-6;R(D-1,Y+q-20,14,20,'#3d2314');R(D,Y+q-18,12,18,'#8a5a35');R(D+2,Y+q-15,8,6,'#6b4226');R(D+9,Y+q-8,2,2,'#fc3');
+for(const i of[6,p-18]){R(X+i-1,Y+25,14,12,'#6b4226');R(X+i,Y+26,12,10,'#8ecae6');R(X+i+1,Y+27,3,3,'#fff');R(X+i+6,Y+26,1,10,'#6b4226');R(X+i-1,Y+37,14,3,'#8d5524');for(let k=0;k<12;k+=4)R(X+i+k,Y+35,3,3,k%8?'#ff5':'#f55')}
+if(nm=='Igreja'){R(X+p/2-7,Y-8,14,12,'#f3e3c3');R(X+p/2-1,Y-19,3,11,'#7a4a21');R(X+p/2-4,Y-16,9,3,'#7a4a21')}
+if(nm=='Mercearia')for(let i=0;i<p-4;i+=8)R(X+2+i,Y+20,8,5,i%16?'#fff':'#e03131');
+if(nm!='Casa'){C.font='8px monospace';C.textAlign='center';const l=C.measureText(nm).width+6;R(X+p/2-l/2,Y+8,l,10,'#3d2314');C.fillStyle='#fff';C.fillText(nm,X+p/2,Y+16)}});
+if(title){const x=(t*.5)%(VW+40)-20,k=SKINS[S&&S.skin||0];person(x,9*16-cy,S?TEAMS[S.team][1]:'#c92a2a',k[2],3,t>>3&1,1,k[1],k[3])}else{npcs.map(e=>[e.y*16,()=>person(e.x*16-cx,e.y*16-cy,e.n[4],e.n[5],e.d,0)]).concat([[P.py,()=>person(P.px-cx,P.py-cy,TEAMS[S.team][1],SKINS[S.skin][2],P.d,(P.px%16||P.py%16)&&t>>2&1,1,SKINS[S.skin][1],SKINS[S.skin][3])]]).sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())}}
+const solid=(x,y)=>!M[y]||M[y][x]>2&&M[y][x]!=5||npcs.some(e=>e.x==x&&e.y==y);
+const DIR={ArrowDown:[0,1,0],ArrowUp:[0,-1,1],ArrowLeft:[-1,0,2],ArrowRight:[1,0,3],s:[0,1,0],w:[0,-1,1],a:[-1,0,2],d:[1,0,3]};
+function tick(){const tx=P.x*16,ty=P.y*16;if(P.px!=tx||P.py!=ty){P.px+=Math.sign(tx-P.px)*2;P.py+=Math.sign(ty-P.py)*2}else if(state=='play'&&!busy)for(const k in held)if(held[k]&&DIR[k]){const[a,b,d]=DIR[k];P.d=d;if(!solid(P.x+a,P.y+b)){P.x+=a;P.y+=b;S.pos=[P.x,P.y]}break}
+if(state=='play'&&!busy&&t%90==0)npcs.forEach(e=>{if(e.n[9]&&Math.random()<.5){const x=e.x==e.hx?e.hx+1:e.hx;if(!solid(x,e.y)&&!(x==P.x&&e.y==P.y)){e.d=x>e.x?3:2;e.x=x}}})}
+let last=0,acc=0;(function loop(now){acc+=Math.min(100,now-last);last=now;while(acc>16){tick();draw();acc-=16}requestAnimationFrame(loop)})(0);
+let AC,note=0;function beep(f,d=.12,w='square',v=.02,at=0){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+at;o.type=w;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(AC.destination);o.start(s);o.stop(s+d)}
+function audio(){if(AC)return;AC=new(window.AudioContext||window.webkitAudioContext)();setInterval(()=>{const m=[392,0,494,587,523,494,440,0,349,440,523,440,392,494,587,0];if(m[note%16])beep(m[note%16],.2);if(note%4==0)beep([98,131,87,98][note/4%4],.5,'triangle',.06);note++},220)}
+// interface
+let sel=0,adv=null,back=null;
+const btns=()=>[...UI.querySelectorAll('button')];
+function mark(i){const b=btns();if(!b.length)return;sel=(i+b.length)%b.length;b.forEach((e,j)=>e.className=j==sel?'s':'');b[sel].scrollIntoView({block:'nearest'})}
+function panel(html,opts,cls=''){return new Promise(res=>{UI.innerHTML=`<div class="box ${cls}">${html}${opts.map(o=>`<button>${o}</button>`).join('')}</div>`;back=null;adv=null;btns().forEach((b,i)=>b.onclick=()=>{beep(660,.06);UI.innerHTML='';res(i)});mark(0)})}
+function say(who,text){return new Promise(res=>{UI.innerHTML=`<div class="box"><b style="color:#ffd35c">${who}</b><div id="tx" style="min-height:3em"></div></div>`;const el=$('#tx');let i=0;const id=setInterval(()=>{el.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(id);el.textContent+=' ▼'}},22);adv=()=>{if(i<text.length){i=text.length-1}else{adv=null;UI.innerHTML='';res()}};UI.firstChild.onclick=()=>adv&&adv()})}
+const ask=(q,o)=>panel(`<div>${q}</div>`,o);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+async function title(){state='title';busy=true;const old=load();const i=await panel('<h1>COLPORTAGEM SUDESTE<small>É DIFERENTE.</small></h1>',['NOVO JOGO',old?'CONTINUAR':'CONTINUAR (sem jogo salvo)','CRÉDITOS'],'title');audio();
+if(i==2){await say('Créditos','Colportagem Sudeste: É Diferente. Uma aventura sobre ouvir, servir e compartilhar livros. Arte, textos e música originais.');return title()}
+if(i==1){if(!old)return title();S=fix(old);return start()}
+if(old&&await ask('Apagar o jogo salvo e começar de novo?',['Não','Sim'])==0)return title();
+UI.innerHTML='<div class="box">Antes de começar sua jornada, como podemos chamar você?<input id="nm" maxlength="14"><button>Confirmar</button></div>';
+const name=await new Promise(res=>{const n=$('#nm'),ok=()=>{const v=n.value.trim().replace(/[<>&]/g,'');if(v){n.blur();UI.innerHTML='';res(v)}};btns()[0].onclick=ok;n.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter'){e.preventDefault();ok()}};n.focus()});
+const skin=await panel('<b>Escolha seu visual</b>',SKINS.map(k=>look(k,'#c92a2a')),'skins');
+const team=await panel('<b>Escolha sua equipe</b>',TEAMS.map(([n,c,s,m])=>`<span style="border-left:8px solid ${c};padding-left:6px">${s} ${n}: ${m}</span>`));
+S={name,team,att:[2,2,2,2],m:{},sales:[],money:0,skin,prices:BK.map(b=>b[3]),done:[],pres:0,trust:0,pos:[15,20]};
+P.x=15;P.y=22;P.px=240;P.py=352;P.d=1;state='play';
+await say('','Cada cidade tem suas histórias. Cada porta esconde uma surpresa. E cada pessoa tem algo que a torna única.');P.y=20;
+await say('','Uma nova jornada começa agora...');
+for(const[w,x]of[['Líder','Então você é o novo colportor! Seja bem-vindo à Vila Esperança.'],[name,'Obrigado! Por onde começo?'],['Líder','Aqui há gente de todo tipo: alguns gostam de conversar, outros são reservados.'],['Líder','Conheça os moradores e conquiste sua primeira venda. Não se trata apenas de vender: é preciso saber ouvir.'],['Líder','Aqui estão cinco livros. Cada pessoa se interessa por um assunto. Agora é com você!'],['','MISSÃO 01 — SUA PRIMEIRA VENDA. Fale com A, Z ou Enter. Abra o menu com Esc ou ☰.']])await say(w,x);
+S.pos=[15,20];save();busy=false}
+function start(){state='play';[P.x,P.y]=S.pos;P.px=P.x*16;P.py=P.y*16;UI.innerHTML='';busy=false}
+async function missions(){for(let i=0;i<MIS.length;i++)if(!S.done.includes(i)&&MIS[i][1](S)){S.done.push(i);S.att=S.att.map(a=>Math.min(20,a+1));await say('Missão concluída',MIS[i][0]+'! Seus atributos melhoraram.')}}
+async function talk(e){const n=e.n,[name]=n;e.d=[1,0,3,2][P.d];
+if(n==INSTR)return say('Líder',S.sales.length?'Cada pessoa tem uma história. Continue visitando os outros moradores!':'Comece com uma boa saudação, faça perguntas e escolha o livro que combina com o que a pessoa valoriza.');
+const m=S.m[name]||(S.m[name]={t:n[6],v:0});
+if(m.sold)return say(name,`${S.name}! Estou gostando do livro. Você soube ouvir quando falamos sobre ${n[15]}.`);
+await say(name,m.v?(m.int?`Você voltou! Lembro que falamos sobre ${n[15]}.`:m.bad?'Você de novo? Vamos com calma desta vez.':`Olá de novo, ${S.name}.`):n[10]);m.v++;
+if(await ask(`Conversar com ${name} (${n[1]})?`,['Conversar','Agora não'])){return say(name,'Tudo bem, até mais.')}
+const g=await ask('1. Aproximação',['"Com licença, respeito seu espaço. Posso me apresentar?"',`"Bom dia! Sou ${S.name}, colportor. Como vai?"`,'"Oi! Tenho um minuto do seu tempo? Serei breve."']);
+let p=m.t+(g==n[7]?2:1)+Math.floor((S.att[0]-2)/4);
+const Q=['Como está seu dia?','Você mora aqui há muito tempo?','O que gosta de fazer nas horas vagas?'],used=[];
+for(let k=0;k<2;k++){const o=[0,1,2].filter(i=>!used.includes(i));const i=await ask('2. Conexão',[...o.map(i=>Q[i]),'Seguir para o livro']);if(i==o.length)break;const q=o[i];used.push(q);await say(name,n[11][q]);if(q==n[12]){p+=2;m.int=1}else p+=name=='Carlos'?-1:1}
+const need=await ask(`3. O que mais importa para ${name}?`,NEED);p+=need==n[8]?2+Math.floor((S.att[1]-2)/4):-1;
+const b=await ask('4. Qual livro apresentar?',BK.map(b=>cover(b)+b[0])),ok=b==WANT[name],price=S.prices[b];p+=ok?2:-2;
+const a=await ask('Como apresentar?',ARG);S.pres=1;p+=a==n[8]?3+Math.floor((S.att[2]-2)/4):0;
+await say(name,ok&&a==n[8]?'Isso me interessa! Mas...':'Hum, não sei se é para mim. E...');
+const order=[[0,1,2],[2,0,1],[1,2,0]][(m.v+n[2])%3];
+const o=order[await ask(`5. "${n[13]}"`+` (R$ ${price})`,order.map(i=>n[14][i]))];
+p+=[2+Math.floor((S.att[3]-2)/4),0,-4][o]-Math.max(0,Math.ceil((price-BK[b][3]-10)/15));
+if(o==2){m.t--;m.bad=1;await say(name,'Não gostei da pressão.')}
+const c=await ask('6. Fechamento',['"Gostaria de ficar com um exemplar? Fique à vontade."','"É agora ou nunca, leve já!"','"Posso voltar outro dia?"']);
+if(c==1){p-=4;m.t-=2;m.bad=1}else if(!c)p++;
+if(p>=5&&o!=2){S.trust=1}
+if(!c&&o!=2&&ok&&p>=10){m.sold=1;S.money+=price;S.sales.push([name,price,BK[b][0]]);[523,659,784,1047].forEach((f,i)=>beep(f,.3,'square',.08,i*.15));
+await panel(`<h1>${S.sales.length==1?'PARABÉNS!<small>SUA PRIMEIRA VENDA!</small>':'VENDA REALIZADA!'}</h1><p style="text-align:center;font-size:2em">🎉${cover(BK[b])}🎉</p><p style="text-align:center">${BK[b][0]}<br>Comprador: ${name}<br>+ R$ ${price}</p>`,['Continuar']);
+S.att=S.att.map(x=>Math.min(20,x+1));if(S.sales.length==1)await say('Líder','Eu sabia que você conseguiria! Mas não se esqueça: cada pessoa que você encontra tem uma história. Continue aprendendo, ouvindo e fazendo a diferença.')}
+else if(c==1||p<=1){m.bad=1;m.t--;await say(name,'Não, obrigado. Acho melhor encerrarmos por aqui.')}
+else{if(o!=2){m.t=Math.min(3,m.t+1);S.att[(m.v)%4]=Math.min(20,S.att[m.v%4]+1)}await say(name,p>=7&&ok?'Gostei. Passe aqui numa próxima visita, estou interessado.':p>=4?'Hoje não. Volte outro dia.':'Prefiro não comprar, obrigado.')}
+m.t=Math.max(-4,m.t);await missions();save()}
+async function menu(){const T=TEAMS[S.team],box=async h=>{const p=panel(h,['Voltar']);back=()=>btns()[0].click();await p};
+for(;;){const p=panel('<b>MENU</b>',['Personagem','Mochila','Livros','Missões','Equipe','Histórico de vendas','Salvar jogo','Voltar ao jogo']);back=()=>btns()[7].click();const i=await p;
+if(i==7)break;
+if(i==0)await box(`<b>${S.name}</b> ${T[2]} ${T[0]}<br>R$ ${S.money}`+ATT.map((a,j)=>`<div>${a}<br><progress max="20" value="${S.att[j]}" style="width:100%"></progress></div>`).join(''));
+if(i==1)await box('<b>Mochila</b>'+BK.map(b=>`<p>${cover(b)}${b[0]}</p>`).join(''));
+if(i==2){const j=await panel('<b>Livros</b>',[...BK.map(b=>cover(b)+b[0]),'Voltar']);if(j<5)for(;;){const k=await panel(`${cover(BK[j])}<b>${BK[j][0]}</b><p>${BK[j][4]}</p><p>Preço: R$ ${S.prices[j]}</p>`,['Voltar','Diminuir preço (-5)','Aumentar preço (+5)']);if(!k)break;S.prices[j]=Math.max(10,Math.min(120,S.prices[j]+(k==1?-5:5)));save()}}
+if(i==3)await box(MIS.map((q,j)=>`<div>${S.done.includes(j)?'✅':'⬜'} ${q[0]}</div>`).join(''));
+if(i==4)await box(`<div style="border:4px solid ${T[1]};padding:6px">${T[2]} <b>${T[0]}</b><br>${T[3]}<br>Jogador: ${S.name}<br>Vendas: ${S.sales.length}<br>Dinheiro: R$ ${S.money}<br>Missões: ${S.done.length}/${MIS.length}</div>`);
+if(i==5)await box(`<b>Livros vendidos: ${S.sales.length}</b>`+S.sales.map(s=>`<div>${s[0]}: ${s[2]||BK[0][0]}, R$ ${s[1]}</div>`).join(''));
+if(i==6){save();await box('Jogo salvo.')}}}
+async function run(f){busy=true;held={};await f();busy=false}
+function press(k){audio();if(adv){if(['Enter',' ','z'].includes(k))adv();return}
+if(btns().length){if(k=='ArrowUp'||k=='w')mark(sel-1);else if(k=='ArrowDown'||k=='s')mark(sel+1);else if(['Enter',' ','z'].includes(k))btns()[sel].click();else if((k=='x'||k=='Escape')&&back)back();return}
+if(busy||state!='play')return;
+if(k=='Escape'||k=='x')run(menu);else if(['Enter',' ','z'].includes(k)){const d=Object.values(DIR)[[0,1,2,3].indexOf(P.d)],e=npcs.find(e=>e.x==P.x+d[0]&&e.y==P.y+d[1]);if(e)run(()=>talk(e))}}
+const norm=k=>k.length>1?k:k.toLowerCase();
+addEventListener('keydown',e=>{const k=norm(e.key);if(e.target.tagName=='INPUT')return;if(DIR[k]||k==' '||k=='Enter')e.preventDefault();held[k]=1;if(!e.repeat)press(k)});
+addEventListener('keyup',e=>held[norm(e.key)]=0);
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();held[k]=1;press(k)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>held[k]=0});
+title();
+</script></body></html>
